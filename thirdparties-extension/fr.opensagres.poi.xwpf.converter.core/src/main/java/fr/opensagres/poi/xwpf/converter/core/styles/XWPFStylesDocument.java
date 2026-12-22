@@ -35,7 +35,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.apache.poi.POIXMLDocumentPart;
+import org.apache.poi.ooxml.POIXMLDocumentPart;
 import org.apache.poi.xwpf.usermodel.ParagraphAlignment;
 import org.apache.poi.xwpf.usermodel.UnderlinePatterns;
 import org.apache.poi.xwpf.usermodel.VerticalAlign;
@@ -55,6 +55,7 @@ import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTFont;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTNumPr;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTP;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTPPr;
+import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTPPrBase;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTR;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTRPr;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTRow;
@@ -150,6 +151,7 @@ import fr.opensagres.poi.xwpf.converter.core.styles.table.row.TableRowMarginRigh
 import fr.opensagres.poi.xwpf.converter.core.styles.table.row.TableRowMarginTopValueProvider;
 import fr.opensagres.poi.xwpf.converter.core.utils.DxaUtil;
 import fr.opensagres.poi.xwpf.converter.core.utils.StringUtils;
+import fr.opensagres.poi.xwpf.converter.core.utils.XWPFUtils;
 
 public class XWPFStylesDocument
 {
@@ -270,11 +272,9 @@ public class XWPFStylesDocument
         List<CTStyle> s = styles.getStyleList();
         for ( CTStyle style : s )
         {
-            org.openxmlformats.schemas.wordprocessingml.x2006.main.STOnOff.Enum isDefault = style.getDefault();
             org.openxmlformats.schemas.wordprocessingml.x2006.main.STStyleType.Enum type = style.getType();
 
-            boolean isDefaultStyle =
-                ( isDefault != null && isDefault.intValue() == org.openxmlformats.schemas.wordprocessingml.x2006.main.STOnOff.INT_X_1 );
+            boolean isDefaultStyle = XWPFUtils.isOn(style.xgetDefault());
             if ( isDefaultStyle )
             {
                 // default
@@ -341,7 +341,7 @@ public class XWPFStylesDocument
         return ParagraphSpacingBeforeValueProvider.INSTANCE.getValue( docxParagraph, this );
     }
 
-    public Float getSpacingBefore( CTPPr pPr )
+    public Float getSpacingBefore( CTPPrBase pPr )
     {
         return ParagraphSpacingBeforeValueProvider.INSTANCE.getValue( pPr );
     }
@@ -358,7 +358,7 @@ public class XWPFStylesDocument
         return ParagraphSpacingAfterValueProvider.INSTANCE.getValue( docxParagraph, this );
     }
 
-    public Float getSpacingAfter( CTPPr pPr )
+    public Float getSpacingAfter( CTPPrBase pPr )
     {
         return ParagraphSpacingAfterValueProvider.INSTANCE.getValue( pPr );
     }
@@ -375,7 +375,7 @@ public class XWPFStylesDocument
         return ParagraphIndentationLeftValueProvider.INSTANCE.getValue( paragraph, this );
     }
 
-    public Float getIndentationLeft( CTPPr pPr )
+    public Float getIndentationLeft( CTPPrBase pPr )
     {
         return ParagraphIndentationLeftValueProvider.INSTANCE.getValue( pPr );
     }
@@ -392,7 +392,7 @@ public class XWPFStylesDocument
         return ParagraphIndentationRightValueProvider.INSTANCE.getValue( paragraph, this );
     }
 
-    public Float getIndentationRight( CTPPr pPr )
+    public Float getIndentationRight( CTPPrBase pPr )
     {
         return ParagraphIndentationRightValueProvider.INSTANCE.getValue( pPr );
     }
@@ -409,7 +409,7 @@ public class XWPFStylesDocument
         return ParagraphIndentationFirstLineValueProvider.INSTANCE.getValue( paragraph, this );
     }
 
-    public Float getIndentationFirstLine( CTPPr pPr )
+    public Float getIndentationFirstLine( CTPPrBase pPr )
     {
         return ParagraphIndentationFirstLineValueProvider.INSTANCE.getValue( pPr );
     }
@@ -426,7 +426,7 @@ public class XWPFStylesDocument
         return ParagraphIndentationHangingValueProvider.INSTANCE.getValue( paragraph, this );
     }
 
-    public Float getIndentationHanging( CTPPr pPr )
+    public Float getIndentationHanging( CTPPrBase pPr )
     {
         return ParagraphIndentationHangingValueProvider.INSTANCE.getValue( pPr );
     }
@@ -443,7 +443,7 @@ public class XWPFStylesDocument
         return ParagraphBackgroundColorValueProvider.INSTANCE.getValue( paragraph, this );
     }
 
-    public Color getBackgroundColor( CTPPr pPr )
+    public Color getBackgroundColor( CTPPrBase pPr )
     {
         return ParagraphBackgroundColorValueProvider.INSTANCE.getValue( pPr );
     }
@@ -457,7 +457,7 @@ public class XWPFStylesDocument
         return ParagraphAlignmentValueProvider.INSTANCE.getValue( paragraph, this );
     }
 
-    public ParagraphAlignment getParagraphAlignment( CTPPr pPr )
+    public ParagraphAlignment getParagraphAlignment( CTPPrBase pPr )
     {
         return ParagraphAlignmentValueProvider.INSTANCE.getValue( pPr );
     }
@@ -1098,7 +1098,7 @@ public class XWPFStylesDocument
 
     /**
      * Returns the table cell borders with conflicts.
-     * 
+     *
      * @param cell
      * @param borderSide
      * @return
@@ -1400,7 +1400,7 @@ public class XWPFStylesDocument
      * stop locations which occur after all custom tab stops in the current paragraph have been surpassed. If this
      * element is omitted, then automatic tab stops should be generated at 720 twentieths of a point (0.5") intervals
      * across the displayed page. [Example: Consider a WordprocessingML document
-     * 
+     *
      * @return
      */
     public float getDefaultTabStop()
@@ -1415,7 +1415,7 @@ public class XWPFStylesDocument
                 {
                     if ( !value.isNil() )
                     {
-                        this.defaultTabStop = DxaUtil.dxa2points( value.getVal() );
+                        this.defaultTabStop = DxaUtil.dxa2points( value.xgetVal() );
                     }
 
                 }
@@ -1451,7 +1451,7 @@ public class XWPFStylesDocument
         }
         return null;
     }
-    
+
 	private static abstract class DocumentVisitor {
 		protected abstract boolean acceptRelationshipType(String relationshipType);
 
@@ -1519,23 +1519,23 @@ public class XWPFStylesDocument
 
     private static class SettingsDocumentVisitor extends DocumentVisitor {
 		private XWPFSettings result = null;
-		
+
 		@Override
 		protected boolean acceptRelationshipType(String relationshipType) {
 			return XWPFRelation.SETTINGS.getRelation().equals(relationshipType);
 		}
-		
+
 		@Override
 		protected boolean visitDocumentPart(String relationshipType, POIXMLDocumentPart p) {
 			result = (XWPFSettings)p;
 			return true;
 		}
-		
+
 		XWPFSettings getResult() {
 			return result;
 		}
     }
-    
+
     private static XWPFSettings getSettings( XWPFDocument document )
     {
     	final SettingsDocumentVisitor visitor = new SettingsDocumentVisitor();
@@ -1551,7 +1551,7 @@ public class XWPFStylesDocument
     private static class ThemeDocumentVisitor extends DocumentVisitor {
 
     	private final List<ThemeDocument> themeDocuments = new ArrayList<ThemeDocument>();
-    	
+
 		@Override
 		protected boolean acceptRelationshipType(String relationshipType) {
 			return "http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme".equals( relationshipType );
@@ -1570,13 +1570,13 @@ public class XWPFStylesDocument
 			}
 			return false;
 		}
-		
+
 		List<ThemeDocument> getThemeDocuments() {
 			return themeDocuments;
 		}
-    	
+
     }
-    
+
     private static List<ThemeDocument> getThemeDocuments( XWPFDocument document )
     {
     	final ThemeDocumentVisitor visitor = new ThemeDocumentVisitor();
@@ -1587,7 +1587,7 @@ public class XWPFStylesDocument
     private static class FontsDocumentVisitor extends DocumentVisitor {
 
     	private final List<FontsDocument> fontsDocuments = new ArrayList<FontsDocument>();
-    	
+
 		@Override
 		protected boolean acceptRelationshipType(String relationshipType) {
 			return XWPFRelation.FONT_TABLE.getRelation().equals( relationshipType );
@@ -1611,7 +1611,7 @@ public class XWPFStylesDocument
 			return fontsDocuments;
 		}
     }
-    
+
     private static List<FontsDocument> getFontsDocument( XWPFDocument document )
     {
     	final FontsDocumentVisitor visitor = new FontsDocumentVisitor();

@@ -47,17 +47,20 @@ import org.apache.poi.xwpf.usermodel.XWPFSDT;
 import org.apache.poi.xwpf.usermodel.XWPFTable;
 import org.apache.poi.xwpf.usermodel.XWPFTableCell;
 import org.apache.poi.xwpf.usermodel.XWPFTableRow;
+import org.apache.xmlbeans.XmlCursor;
+import org.apache.xmlbeans.XmlObject;
 import org.openxmlformats.schemas.drawingml.x2006.main.CTPositiveSize2D;
 import org.openxmlformats.schemas.drawingml.x2006.picture.CTPicture;
 import org.openxmlformats.schemas.drawingml.x2006.wordprocessingDrawing.STRelFromH;
 import org.openxmlformats.schemas.drawingml.x2006.wordprocessingDrawing.STRelFromV;
 import org.openxmlformats.schemas.drawingml.x2006.wordprocessingDrawing.STWrapText;
+import org.openxmlformats.schemas.officeDocument.x2006.sharedTypes.STTwipsMeasure;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTBookmark;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTBorder;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTBr;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTHdrFtrRef;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTLvl;
-import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTPPr;
+import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTPPrBase;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTPTab;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTRPr;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTSectPr;
@@ -83,9 +86,12 @@ import com.lowagie.text.pdf.PdfPTable;
 import com.lowagie.text.pdf.draw.DottedLineSeparator;
 import com.lowagie.text.pdf.draw.LineSeparator;
 import com.lowagie.text.pdf.draw.VerticalPositionMark;
+import com.microsoft.schemas.vml.CTImageData;
+import com.microsoft.schemas.vml.CTShape;
 
 import fr.opensagres.poi.xwpf.converter.core.BorderSide;
 import fr.opensagres.poi.xwpf.converter.core.Color;
+import fr.opensagres.poi.xwpf.converter.core.ImageShapeStyle;
 import fr.opensagres.poi.xwpf.converter.core.ListItemContext;
 import fr.opensagres.poi.xwpf.converter.core.MultiValueTriplet;
 import fr.opensagres.poi.xwpf.converter.core.ParagraphLineSpacing;
@@ -206,8 +212,8 @@ public class PdfMapper
                                 StylableMasterPage masterPage )
         throws Exception
     {
-        BigInteger headerY = sectPr.getPgMar() != null ? sectPr.getPgMar().getHeader() : null;
-        this.currentPageWidth = sectPr.getPgMar() != null ? DxaUtil.dxa2points( sectPr.getPgSz().getW() ) : null;
+    	STTwipsMeasure headerY = sectPr.getPgMar() != null ? sectPr.getPgMar().xgetHeader() : null;
+        this.currentPageWidth = sectPr.getPgMar() != null ? DxaUtil.dxa2points( sectPr.getPgSz().xgetW() ) : null;
         this.pdfHeader = new StylableHeaderFooter( pdfDocument, headerY, true );
         // List<IBodyElement> bodyElements = header.getBodyElements();
         List<IBodyElement> bodyElements = super.getBodyElements( header );
@@ -223,8 +229,8 @@ public class PdfMapper
                                 StylableMasterPage masterPage )
         throws Exception
     {
-        BigInteger footerY = sectPr.getPgMar() != null ? sectPr.getPgMar().getFooter() : null;
-        this.currentPageWidth = sectPr.getPgMar() != null ? DxaUtil.dxa2points( sectPr.getPgSz().getW() ) : null;
+    	STTwipsMeasure footerY = sectPr.getPgMar() != null ? sectPr.getPgMar().xgetFooter() : null;
+        this.currentPageWidth = sectPr.getPgMar() != null ? DxaUtil.dxa2points( sectPr.getPgSz().xgetW() ) : null;
         this.pdfFooter = new StylableHeaderFooter( pdfDocument, footerY, false );
         List<IBodyElement> bodyElements = super.getBodyElements( footer );
         StylableTableCell tableCell = getHeaderFooterTableCell( pdfFooter, bodyElements );
@@ -372,7 +378,7 @@ public class PdfMapper
         if ( itemContext != null )
         {
             CTLvl lvl = itemContext.getLvl();
-            CTPPr lvlPPr = lvl.getPPr();
+            CTPPrBase lvlPPr = lvl.getPPr();
             if ( lvlPPr != null )
             {
                 if ( ParagraphIndentationLeftValueProvider.INSTANCE.getValue( docxParagraph.getCTP().getPPr() ) == null )
@@ -601,7 +607,7 @@ public class PdfMapper
     @Override
     protected boolean hasTextStyles( CTRPr rPr )
     {
-        return rPr != null && ( rPr.getHighlight() != null || rPr.getDstrike() != null );
+        return rPr != null && ( rPr.sizeOfHighlightArray() > 0 || rPr.sizeOfDstrikeArray() > 0 );
     }
 
     private Font getFont( String fontFamily, Float fontSize, int fontStyle, Color fontColor )
@@ -712,7 +718,7 @@ public class PdfMapper
             }
             if ( singleUnderlined )
             {
-                textChunk.setUnderline( 1, -2 );
+                textChunk.setUnderline( 0.1F, -2 );
             }
         }
 
@@ -769,7 +775,7 @@ public class PdfMapper
         }
         // end chunk
         Font chunkFont = getFont( font, fontAsian, fontComplex, currentGroup );
-        Chunk chunk = createTextChunk( textContent.isEmpty() ? " " : sbuf.toString(), pageNumber, chunkFont,
+        Chunk chunk = createTextChunk( sbuf.toString(), pageNumber, chunkFont,
                                        underlinePatterns, backgroundColor );
         parent.addElement( chunk );
     }
@@ -850,7 +856,7 @@ public class PdfMapper
             if ( tabStop != null )
             {
 
-                float lastX = DxaUtil.dxa2points( tabStop.getPos().floatValue() );
+                float lastX = DxaUtil.dxa2points( tabStop.xgetPos() );
                 if ( lastX > currentRunX )
                 {
                     tabPosition = lastX;
@@ -980,7 +986,7 @@ public class PdfMapper
         if ( tabStop.getVal().equals( STTabJc.LEFT ) )
         {
 
-            if ( currentRunX < DxaUtil.dxa2points( tabStop.getPos().floatValue() ) )
+            if ( currentRunX < DxaUtil.dxa2points( tabStop.xgetPos() ) )
             {
                 return true;
             }
@@ -990,7 +996,7 @@ public class PdfMapper
             if ( isWordDocumentPartParsing() )
             {
                 if ( pdfDocument.getWidthLimit()
-                    - ( currentRunX + DxaUtil.dxa2points( tabStop.getPos().floatValue() ) ) <= 0 )
+                    - ( currentRunX + DxaUtil.dxa2points( tabStop.xgetPos() ) ) <= 0 )
                 {
                     return true;
                 }
@@ -1002,7 +1008,7 @@ public class PdfMapper
                     return true;
                 }
                 if ( currentPageWidth.floatValue()
-                    - ( currentRunX + DxaUtil.dxa2points( tabStop.getPos().floatValue() ) ) <= 0 )
+                    - ( currentRunX + DxaUtil.dxa2points( tabStop.xgetPos() ) ) <= 0 )
                 {
                     return true;
                 }
@@ -1152,6 +1158,14 @@ public class PdfMapper
             table.setHeaderRows( table.getHeaderRows() + 1 );
         }
         super.startVisitTableRow( row, tableContainer, rowIndex, headerRow );
+    }
+
+
+    @Override
+    protected void endVisitTableRow(XWPFTableRow row, IITextContainer tableContainer, boolean firstRow, boolean lastRow,
+                                    boolean headerRow ) throws Exception {
+        ExtendedPdfPTable pdfPTable = (ExtendedPdfPTable) tableContainer;
+        pdfPTable.finishRow();
     }
 
     // ------------------------- Table Cell
@@ -1329,6 +1343,56 @@ public class PdfMapper
         ExtendedPdfPTable pdfPTable = (ExtendedPdfPTable) tableContainer;
         ExtendedPdfPCell pdfPCell = (ExtendedPdfPCell) tableCellContainer;
         pdfPTable.addCell( pdfPCell );
+    }
+
+    protected void visitVmlPicture(org.openxmlformats.schemas.wordprocessingml.x2006.main.CTPicture picture,
+                                   IITextContainer pdfParentContainer)
+            throws Exception
+    {
+        XmlCursor pictureCur = picture.newCursor();
+        pictureCur.selectPath("./*");
+        while (pictureCur.toNextSelection()) {
+            XmlObject obj = pictureCur.getObject();
+            if (obj instanceof CTShape) {
+                CTShape shape = (CTShape) obj;
+
+                List<CTImageData> imagedataList = shape.getImagedataList();
+                for (CTImageData imageData : imagedataList) {
+                    XWPFPictureData pictureData = getPictureDataByID(imageData.getId2());
+                    visitVmlPicture(pictureData, shape.getStyle(), pdfParentContainer);
+                }
+            }
+        }
+        pictureCur.dispose();
+    }
+
+    protected void visitVmlPicture(
+            XWPFPictureData pictureData, String style, IITextContainer pdfParentContainer)
+    {
+        if (pictureData == null) {
+            return;
+        }
+
+        try {
+            Image img = Image.getInstance(pictureData.getData());
+            ImageShapeStyle imageStyle = ImageShapeStyle.parse(style);
+            img.scaleAbsolute(imageStyle.getWidth(), imageStyle.getHeight());
+            IITextContainer parentOfParentContainer = pdfParentContainer.getITextContainer();
+            if (parentOfParentContainer != null && parentOfParentContainer instanceof PdfPCell) {
+                pdfParentContainer.addElement(img);
+            } else {
+                float chunkOffsetX = 0.0F;
+                float chunkOffsetY = 0.0F;
+                if (pdfParentContainer instanceof Paragraph) {
+                    Paragraph paragraph = (Paragraph) pdfParentContainer;
+                    paragraph.setSpacingBefore(paragraph.getSpacingBefore() + 5.0F);
+                }
+
+                pdfParentContainer.addElement(new Chunk(img, chunkOffsetX, chunkOffsetY, false));
+            }
+        } catch (Exception ex) {
+            LOGGER.severe(ex.getMessage());
+        }
     }
 
     @Override
